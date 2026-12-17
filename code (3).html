@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <title>2026 · Merry Christmas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background-color: #000;
+      font-family: 'Space Mono', monospace; color: #dfe6eb;
+      box-sizing: border-box;
+    }
+
+    *, *:before, *:after { box-sizing: inherit; }
+
+    #webgl { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; outline: none; cursor: grab; }
+    #webgl:active { cursor: grabbing; }
+
+    .content {
+      position: absolute; top: 5%; left: 50%; transform: translate(-50%, 0);
+      text-align: center; z-index: 10; transition: all 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 100%; pointer-events: none; opacity: 0.88;
+    }
+
+    .content h1 {
+      font-family: 'Cinzel', serif; font-size: 1.7rem; color: #f3d37c;
+      letter-spacing: 8px; margin: 0; text-transform: uppercase;
+      text-shadow: 0 0 30px rgba(243, 211, 124, 0.35); transition: all 1.5s ease;
+    }
+
+    .countdown-wrap {
+      margin-top: 16px; font-size: 1.2rem; color: #f3d37c; letter-spacing: 4px;
+      pointer-events: auto;
+    }
+
+    .countdown-label { font-size: 0.6rem; display: block; margin-top: 5px; opacity: 0.6; letter-spacing: 2px; }
+
+    .btn-elegant {
+      background: transparent; border: 1px solid rgba(243, 211, 124, 0.4);
+      color: #f3d37c; font-family: 'Space Mono', monospace; padding: 12px 30px;
+      letter-spacing: 4px; cursor: pointer; transition: all 0.4s; pointer-events: auto;
+      text-transform: uppercase; font-size: 0.8rem; outline: none; position: relative;
+    }
+
+    .btn-elegant:hover {
+      background: rgba(243, 211, 124, 0.2); box-shadow: 0 0 30px rgba(243, 211, 124, 0.4);
+      border-color: #f3d37c; color: #fff;
+    }
+
+    .wish-container {
+      position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+      z-index: 30; display: flex; gap: 12px; background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      padding: 12px 24px; border-radius: 2px; border: 1px solid rgba(243, 211, 124, 0.15);
+      transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: auto; opacity: 1;
+    }
+
+    .wish-input {
+      background: transparent; border: none; color: #dfe6eb;
+      font-family: 'Space Mono', monospace; font-size: 0.9rem; width: 280px; outline: none;
+    }
+    .wish-input::placeholder { color: rgba(223, 230, 235, 0.25); }
+
+    .send-btn {
+      background: transparent; border: none; color: #f3d37c; font-family: 'Space Mono', monospace;
+      font-weight: bold; text-transform: uppercase; cursor: pointer; letter-spacing: 3px;
+    }
+
+    .nav-group {
+      position: fixed; bottom: 120px; right: 40px; display: flex; flex-direction: column;
+      align-items: flex-end; gap: 12px; z-index: 50; pointer-events: auto;
+    }
+    .nav-group .btn-elegant { width: 130px; padding: 8px 0; text-align: center; font-size: 0.65rem; }
+
+    .music-toggle-wrapper {
+      position: fixed; bottom: 40px; right: 40px; z-index: 51; display: flex;
+      align-items: center; gap: 15px; pointer-events: auto;
+    }
+
+    .music-toggle {
+      width: 45px; height: 45px; border-radius: 50%; border: 1px solid rgba(243, 211, 124, 0.4);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; color: #f3d37c;
+      background: rgba(0,0,0,0.4); transition: all 0.3s;
+    }
+    .music-toggle.playing { animation: rotateCD 5s linear infinite; border-color: #f3d37c; box-shadow: 0 0 15px rgba(243, 211, 124, 0.3); }
+    @keyframes rotateCD { 100% { transform: rotate(360deg); } }
+
+    .overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 1000; opacity: 0; display: none; pointer-events: none;
+      transition: opacity 0.6s ease; overflow: hidden;
+    }
+    .overlay.active { opacity: 1; display: block; pointer-events: auto; }
+
+    .overlay-bg {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.96); backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px); z-index: -1;
+    }
+
+    .overlay-scroll {
+      position: relative; width: 100%; height: 100%; overflow-y: scroll;
+      display: flex; flex-direction: column; align-items: center; 
+      padding: 140px 0 0 0; 
+      z-index: 1;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .close-btn {
+      position: fixed; top: 40px; right: 40px; z-index: 2000;
+      pointer-events: auto !important; cursor: pointer !important;
+      border: 1px solid #f3d37c !important; background: rgba(0,0,0,0.8) !important;
+      color: #f3d37c !important; transition: all 0.3s;
+    }
+    .close-btn:hover { box-shadow: 0 0 25px #f3d37c !important; background: #f3d37c !important; color: #000 !important; }
+
+    .gallery-content { max-width: 1200px; width: 95%; text-align: center; display: flex; flex-direction: column; gap: 60px; }
+    .gallery-item { opacity: 0; transform: translateY(30px); transition: all 1s cubic-bezier(0.4, 0, 0.2, 1); width: 100%; flex-shrink: 0; }
+    .overlay.active .gallery-item { opacity: 1; transform: translateY(0); }
+
+    .gallery-img {
+      width: 100%; max-height: 85vh; object-fit: contain; 
+      border: 1px solid rgba(243, 211, 124, 0.1); border-radius: 4px;
+      filter: grayscale(0.1); transition: all 0.5s;
+      background: rgba(255, 255, 255, 0.02); 
+    }
+    .gallery-img:hover { filter: grayscale(0); border-color: #f3d37c; box-shadow: 0 20px 80px rgba(0,0,0,0.7); transform: scale(1.01); }
+
+    .scroll-spacer { height: 400px; width: 100%; flex-shrink: 0; pointer-events: none; }
+
+    .controls-hint {
+      position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+      color: rgba(243, 211, 124, 0.35); font-size: 0.6rem; letter-spacing: 2px;
+      text-align: center; pointer-events: none; z-index: 20; opacity: 1; transition: opacity 1s;
+    }
+
+    #loader {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #000; z-index: 10000; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; transition: opacity 1s ease;
+    }
+    .spinner { width: 30px; height: 30px; border: 1px solid rgba(243, 211, 124, 0.1); border-top: 1px solid #f3d37c; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .loader-text { font-size: 10px; letter-spacing: 4px; color: #f3d37c; opacity: 0.6; }
+
+    .hidden { opacity: 0 !important; pointer-events: none !important; }
+  </style>
+</head>
+<body id="body-wrap">
+
+  <div id="loader">
+    <div class="spinner"></div>
+    <div class="loader-text">SYNCING CHRISTMAS 2026 ASSETS</div>
+  </div>
+
+  <canvas id="webgl"></canvas>
+
+  <div class="overlay" id="gallery-overlay">
+    <div class="overlay-bg"></div>
+    <div class="overlay-scroll" id="gallery-scroll-container">
+      <div class="gallery-content">
+        <div class="gallery-item" style="transition-delay: 0.05s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/1.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.1s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/2.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.15s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/3.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.2s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/4.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.25s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/5.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.3s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/6.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.35s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/7.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.4s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/8.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.45s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/9.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.5s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/10.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.55s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/11.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.6s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/12.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.65s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/13.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.7s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/14.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.75s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/15.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.8s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/16.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.85s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/17.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.9s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/18.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 0.95s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/19.JPG" alt="Memory" class="gallery-img"></div>
+        <div class="gallery-item" style="transition-delay: 1.0s;"><img src="https://raw.githubusercontent.com/shuyangtian/my-web/main/20.JPG" alt="Memory" class="gallery-img"></div>
+        
+        <div class="scroll-spacer"></div>
+      </div>
+    </div>
+    <button class="btn-elegant close-btn" id="close-gallery">CLOSE</button>
+  </div>
+
+  <main class="content" id="ui-main">
+    <h1 id="main-title-text">Merry Christmas 2026</h1>
+    
+    <div class="countdown-wrap" id="countdown-container">
+      <span id="countdown-timer">00D : 00H : 00M : 00S</span>
+      <span class="countdown-label">TILL CHRISTMAS 2026</span>
+    </div>
+  </main>
+
+  <div class="wish-container" id="wish-ui">
+    <input type="text" id="wish-input" class="wish-input" placeholder="WISH UPON A STAR..." maxlength="40">
+    <button id="send-btn" class="send-btn">SEND</button>
+  </div>
+
+  <div class="nav-group">
+    <button class="btn-elegant" id="toggle-mode">TREE / SCATTER</button>
+    <button class="btn-elegant" id="open-gallery">MEMORIES</button>
+  </div>
+
+  <div class="music-toggle-wrapper">
+    <div class="music-toggle" id="music-toggle">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+    </div>
+  </div>
+
+  <div class="controls-hint" id="hint-text">
+    DRAG TO ROTATE | [H] HIDE UI | [1] GATHER | [2] EXPLODE
+  </div>
+
+  <audio id="bg-music" loop>
+    <source id="music-source" src="https://shuyangtian.github.io/my-web/love.mp3" type="audio/mpeg">
+  </audio>
+
+  <script type="importmap">
+  {
+      "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const vertexShader = `
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uTransition; 
+        uniform float uImpact; 
+        uniform float uNumberMode;
+        attribute float aRandom;
+        attribute float aPhase;
+        attribute float aSpeed;
+        attribute float aColorType;
+        attribute vec3 aScatterPos;
+        attribute vec3 aNumberPos;
+        varying float vHeight;
+        varying float vRandom;
+        varying float vColorType;
+        varying float vDistance;
+        varying float vTransition;
+        void main() {
+            vRandom = aRandom;
+            vColorType = aColorType;
+            vTransition = uTransition;
+            vec3 treePos = position;
+            float h = (treePos.y + 20.0) / 40.0;
+            float radius = (1.0 - h) * 15.0;
+            if(h > 0.98) radius = 0.5 * aRandom;
+            float angle = aPhase + uTime * aSpeed * 0.2;
+            treePos.x = cos(angle) * radius;
+            treePos.z = sin(angle) * radius;
+            treePos.y += sin(uTime * 0.3 + aPhase) * 0.5;
+            vec3 scatterPos = aScatterPos;
+            float explodeScale = 1.0 + sin(uTime * 0.1) * 0.2;
+            scatterPos *= explodeScale;
+            scatterPos += sin(uTime * 0.4 + aPhase * 20.0) * 3.0;
+            vec3 basePos = mix(treePos, scatterPos, uTransition);
+            vec3 finalPos = mix(basePos, aNumberPos, uNumberMode);
+            vHeight = (finalPos.y + 20.0) / 40.0;
+            vec4 mvPosition = modelViewMatrix * vec4(finalPos, 1.0);
+            vDistance = -mvPosition.z;
+            float sizeBase = mix(130.0, 160.0, uTransition);
+            if(uNumberMode > 0.5) sizeBase = 210.0;
+            float impactSize = 1.0 + uImpact * 1.5;
+            gl_PointSize = (sizeBase * aRandom * uPixelRatio * impactSize) / max(vDistance, 1.0);
+            if(h > 0.95 && uTransition < 0.5) gl_PointSize *= 1.5;
+            gl_Position = projectionMatrix * mvPosition;
+        }
+    `;
+
+    const fragmentShader = `
+        uniform float uTime;
+        uniform float uImpact;
+        uniform float uNumberMode;
+        varying float vHeight;
+        varying float vRandom;
+        varying float vColorType;
+        varying float vTransition;
+        void main() {
+            float dist = length(gl_PointCoord - 0.5);
+            if (dist > 0.5) discard;
+            float alpha = smoothstep(0.5, 0.1, dist);
+            vec3 colorGreen = mix(vec3(0.12, 0.52, 0.28), vec3(0.25, 0.78, 0.45), clamp(vHeight, 0.0, 1.0));
+            vec3 colorGold = vec3(0.95, 0.83, 0.49);
+            vec3 colorRed = vec3(1.0, 0.32, 0.28);
+            vec3 finalColor = colorGreen;
+            if (vColorType > 0.65 && vColorType <= 0.85) finalColor = colorGold;
+            else if (vColorType > 0.85) finalColor = colorRed;
+            finalColor = mix(finalColor, vec3(1.0, 1.0, 1.0), uImpact * 0.4);
+            if(uNumberMode > 0.5) finalColor = mix(finalColor, vec3(1.0), 0.4);
+            if(vHeight > 0.97 && vTransition < 0.5) finalColor = mix(finalColor, vec3(1.0, 0.95, 0.8), 0.8);
+            float flickerSpeed = mix(1.2, 4.0, vTransition);
+            float flicker = 0.7 + 0.3 * sin(uTime * flickerSpeed + vRandom * 10.0);
+            gl_FragColor = vec4(finalColor, alpha * flicker * (0.8 + vTransition * 0.2 + uImpact));
+        }
+    `;
+
+    const wishVertexShader = `
+        uniform float uTime;
+        uniform float uPixelRatio;
+        attribute float aRandom;
+        void main() {
+            vec3 pos = position;
+            pos += sin(uTime * 10.0 + aRandom * 10.0) * 0.2;
+            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+            gl_PointSize = (180.0 * aRandom * uPixelRatio) / -mvPosition.z;
+            gl_Position = projectionMatrix * mvPosition;
+        }
+    `;
+    const wishFragmentShader = `
+        void main() {
+            float dist = length(gl_PointCoord - 0.5);
+            if (dist > 0.5) discard;
+            float alpha = smoothstep(0.5, 0.05, dist);
+            vec3 core = vec3(1.0, 0.8, 0.35); 
+            vec3 edge = vec3(1.0, 0.4, 0.4); 
+            vec3 color = mix(core, edge, dist * 2.0);
+            gl_FragColor = vec4(color, alpha * 0.9);
+        }
+    `;
+
+    class ChristmasInMotion {
+        constructor() {
+            this.canvas = document.getElementById('webgl');
+            this.state = {
+                active: true,
+                galleryActive: false,
+                transition: 0.0,
+                targetTransition: 0.0,
+                uiHidden: false,
+                impact: 0.0,
+                musicPlaying: false,
+                christmasTriggered: false,
+                countdownActive: false
+            };
+            this.wishes = [];
+            this.ornaments = [];
+            this.targetChristmas = new Date('December 25, 2026 00:00:00').getTime();
+
+            this.initScene();
+            this.initParticles();
+            this.initTopStar();
+            this.initDecorations();
+            this.initSnow();
+            this.initPostProcessing();
+            this.initEvents();
+            this.initCountdown();
+            this.hideLoader();
+            this.animate();
+        }
+
+        initScene() {
+            this.scene = new THREE.Scene();
+            this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1500);
+            this.camera.position.set(0, 18, 72);
+
+            this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+            this.controls.enableDamping = true;
+            this.controls.dampingFactor = 0.05;
+            this.controls.autoRotate = true;
+            this.controls.autoRotateSpeed = 0.6;
+            this.controls.target.set(0, -5, 0);
+
+            this.mainGroup = new THREE.Group();
+            this.mainGroup.position.y = -8;
+            this.scene.add(this.mainGroup);
+
+            // 装饰物总容器，方便在散开/倒数模式下统一隐藏
+            this.decorGroup = new THREE.Group();
+            this.mainGroup.add(this.decorGroup);
+
+            // 给 3D 装饰物添加柔和照明
+            const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+            this.scene.add(ambient);
+            const warmLight = new THREE.PointLight(0xffe0a3, 120, 120);
+            warmLight.position.set(20, 25, 25);
+            this.scene.add(warmLight);
+            const rimLight = new THREE.PointLight(0xff6b6b, 60, 100);
+            rimLight.position.set(-25, 10, -20);
+            this.scene.add(rimLight);
+        }
+
+        initParticles() {
+            this.count = 22000;
+            const geometry = new THREE.BufferGeometry();
+            const pos = new Float32Array(this.count * 3);
+            const scatterPos = new Float32Array(this.count * 3);
+            const numberPos = new Float32Array(this.count * 3);
+            const randoms = new Float32Array(this.count);
+            const phases = new Float32Array(this.count);
+            const speeds = new Float32Array(this.count);
+            const colorTypes = new Float32Array(this.count);
+
+            for (let i = 0; i < this.count; i++) {
+                pos[i * 3 + 1] = (Math.random() * 40) - 20; 
+                const r = 30 + Math.random() * 30;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                scatterPos[i * 3 + 0] = r * Math.sin(phi) * Math.cos(theta);
+                scatterPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                scatterPos[i * 3 + 2] = r * Math.cos(phi);
+                numberPos[i * 3] = scatterPos[i * 3];
+                numberPos[i * 3 + 1] = scatterPos[i * 3 + 1];
+                numberPos[i * 3 + 2] = scatterPos[i * 3 + 2];
+                randoms[i] = Math.random();
+                phases[i] = Math.random() * Math.PI * 2.0;
+                speeds[i] = 0.5 + Math.random() * 1.5;
+                colorTypes[i] = Math.random();
+            }
+            geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geometry.setAttribute('aScatterPos', new THREE.BufferAttribute(scatterPos, 3));
+            geometry.setAttribute('aNumberPos', new THREE.BufferAttribute(numberPos, 3));
+            geometry.setAttribute('aRandom', new THREE.BufferAttribute(randoms, 1));
+            geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+            geometry.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+            geometry.setAttribute('aColorType', new THREE.BufferAttribute(colorTypes, 1));
+
+            this.material = new THREE.ShaderMaterial({
+                vertexShader, fragmentShader,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+                uniforms: { 
+                    uTime: { value: 0 }, 
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, 
+                    uTransition: { value: 0.0 }, 
+                    uImpact: { value: 0.0 }, 
+                    uNumberMode: { value: 0.0 } 
+                }
+            });
+            this.points = new THREE.Points(geometry, this.material);
+            this.mainGroup.add(this.points);
+
+            const dustGeo = new THREE.BufferGeometry();
+            const dustPos = new Float32Array(1500 * 3);
+            for(let i=0; i<1500*3; i++) dustPos[i] = (Math.random() - 0.5) * 200;
+            dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+            this.dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 0.08, color: 0xf3d37c, transparent: true, opacity: 0.12 }));
+            this.scene.add(this.dust);
+        }
+
+        initTopStar() {
+            const starShape = new THREE.Shape();
+            const spikes = 5;
+            for (let i = 0; i < spikes * 2; i++) {
+                const r = i % 2 === 0 ? 2.2 : 0.95;
+                const angle = (i * Math.PI) / spikes - Math.PI / 2;
+                const x = Math.cos(angle) * r;
+                const y = Math.sin(angle) * r;
+                if (i === 0) starShape.moveTo(x, y);
+                else starShape.lineTo(x, y);
+            }
+            starShape.closePath();
+            const geo = new THREE.ExtrudeGeometry(starShape, { depth: 0.4, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.15, bevelSegments: 2 });
+            geo.center();
+            this.topStar = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffe58f }));
+            this.topStar.position.set(0, 21.5, 0);
+            this.mainGroup.add(this.topStar);
+        }
+
+        initDecorations() {
+            // 1. 树干
+            const trunkGeo = new THREE.CylinderGeometry(1.5, 2.3, 6.5, 16);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4d2f1a, roughness: 0.9 });
+            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+            trunk.position.y = -22.5;
+            this.decorGroup.add(trunk);
+
+            // 2. 两条螺旋灯带（暖金 & 圣诞红）
+            this.initGarland(0xffe082, 0.0, 4.5, 130);
+            this.initGarland(0xff5252, Math.PI, 4.5, 100);
+
+            // 3. 树身彩球挂饰
+            const ballGeo = new THREE.SphereGeometry(0.68, 16, 16);
+            const palette = [
+                { color: 0xe53935, emissive: 0x4a0c0c }, // 红
+                { color: 0xffd54f, emissive: 0x4d3a08 }, // 金
+                { color: 0x90caf9, emissive: 0x0f2a42 }, // 冰蓝银
+                { color: 0xffffff, emissive: 0x333333 }  // 珍珠白
+            ];
+            const ballCount = 46;
+            for (let i = 0; i < ballCount; i++) {
+                const h = 0.08 + (i / ballCount) * 0.82;
+                const y = h * 40 - 20;
+                const r = (1.0 - h) * 15.0 + 0.5;
+                const angle = i * 2.39996; // 黄金角分布更均匀
+                const p = palette[i % palette.length];
+                const mat = new THREE.MeshStandardMaterial({
+                    color: p.color,
+                    emissive: p.emissive,
+                    metalness: 0.65,
+                    roughness: 0.25
+                });
+                const ball = new THREE.Mesh(ballGeo, mat);
+                ball.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                const s = 0.7 + Math.random() * 0.55;
+                ball.scale.set(s, s, s);
+                ball.userData = { baseScale: s, phase: Math.random() * Math.PI * 2 };
+                this.ornaments.push(ball);
+                this.decorGroup.add(ball);
+            }
+
+            // 4. 树底礼物盒
+            const giftConfigs = [
+                { x: 6.5,  z: 4.5,  w: 3.4, h: 2.8, d: 3.4, box: 0xc62828, ribbon: 0xffd54f, ry: 0.4 },
+                { x: -7.0, z: 4.0,  w: 3.8, h: 2.4, d: 3.0, box: 0x2e7d32, ribbon: 0xff5252, ry: -0.3 },
+                { x: 2.0,  z: 8.2,  w: 2.8, h: 3.4, d: 2.8, box: 0xf9a825, ribbon: 0xc62828, ry: 0.8 },
+                { x: -3.2, z: -7.5, w: 3.6, h: 3.0, d: 3.6, box: 0x1565c0, ribbon: 0xffe082, ry: 0.2 },
+                { x: 6.8,  z: -5.2, w: 3.0, h: 2.6, d: 3.0, box: 0xad1457, ribbon: 0xffffff, ry: -0.6 },
+                { x: -8.2, z: -3.0, w: 2.6, h: 2.2, d: 2.6, box: 0xd84315, ribbon: 0xffd54f, ry: 0.5 },
+                { x: 1.5,  z: -8.5, w: 3.2, h: 2.2, d: 2.8, box: 0x00695c, ribbon: 0xffe082, ry: 1.0 }
+            ];
+            giftConfigs.forEach(cfg => {
+                const g = this.createGiftBox(cfg.w, cfg.h, cfg.d, cfg.box, cfg.ribbon);
+                g.position.set(cfg.x, -25.75 + cfg.h / 2, cfg.z);
+                g.rotation.y = cfg.ry;
+                this.decorGroup.add(g);
+            });
+        }
+
+        initGarland(colorHex, angleOffset, turns, count) {
+            const beadGeo = new THREE.SphereGeometry(0.28, 8, 8);
+            const beadMat = new THREE.MeshBasicMaterial({ color: colorHex });
+            for (let i = 0; i < count; i++) {
+                const t = i / (count - 1);
+                const h = 0.04 + t * 0.90;
+                const y = h * 40 - 20;
+                const r = (1.0 - h) * 15.0 + 0.65;
+                const angle = angleOffset + t * Math.PI * 2 * turns;
+                const bead = new THREE.Mesh(beadGeo, beadMat);
+                bead.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                this.decorGroup.add(bead);
+            }
+        }
+
+        createGiftBox(w, h, d, boxColor, ribbonColor) {
+            const group = new THREE.Group();
+            const box = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshStandardMaterial({ color: boxColor, roughness: 0.45, metalness: 0.15 })
+            );
+            group.add(box);
+
+            const ribbonMat = new THREE.MeshStandardMaterial({ color: ribbonColor, roughness: 0.25, metalness: 0.6 });
+            const r1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, d * 0.2), ribbonMat);
+            const r2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.2, h + 0.14, d + 0.14), ribbonMat);
+            group.add(r1, r2);
+
+            return group;
+        }
+
+        initSnow() {
+            this.snowCount = 1200;
+            const snowGeo = new THREE.BufferGeometry();
+            const snowPos = new Float32Array(this.snowCount * 3);
+            this.snowSpeeds = new Float32Array(this.snowCount);
+            for (let i = 0; i < this.snowCount; i++) {
+                snowPos[i * 3] = (Math.random() - 0.5) * 160;
+                snowPos[i * 3 + 1] = (Math.random() - 0.5) * 120;
+                snowPos[i * 3 + 2] = (Math.random() - 0.5) * 160;
+                this.snowSpeeds[i] = 0.05 + Math.random() * 0.12;
+            }
+            snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+            this.snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: 0.45, color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }));
+            this.scene.add(this.snow);
+        }
+
+        sampleNumberPoints(digit) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 128; canvas.height = 128;
+            ctx.fillStyle = 'black'; ctx.fillRect(0,0,128,128);
+            ctx.fillStyle = 'white'; ctx.font = 'bold 90px Space Mono';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(digit, 64, 64);
+            const imgData = ctx.getImageData(0, 0, 128, 128).data;
+            const points = [];
+            for(let y=0; y<128; y+=2) {
+                for(let x=0; x<128; x+=2) {
+                    const idx = (y * 128 + x) * 4;
+                    if(imgData[idx] > 128) {
+                        points.push({ x: (x - 64) * 0.45, y: (64 - y) * 0.45 + 5, z: (Math.random() - 0.5) * 2 });
+                    }
+                }
+            }
+            const attr = this.points.geometry.attributes.aNumberPos;
+            for(let i=0; i<this.count; i++) {
+                const p = points[i % points.length];
+                attr.array[i * 3] = p.x;
+                attr.array[i * 3 + 1] = p.y;
+                attr.array[i * 3 + 2] = p.z;
+            }
+            attr.needsUpdate = true;
+        }
+
+        initPostProcessing() {
+            this.composer = new EffectComposer(this.renderer);
+            this.composer.addPass(new RenderPass(this.scene, this.camera));
+            this.bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.1, 0.4, 0.1);
+            this.composer.addPass(this.bloom);
+        }
+
+        hideLoader() {
+            const loader = document.getElementById('loader');
+            if(loader) { loader.style.opacity = '0'; setTimeout(() => loader.style.display = 'none', 1000); }
+        }
+
+        setMode(m) { this.state.targetTransition = m === 0 ? 0.0 : 1.0; }
+
+        triggerChristmasArrival() {
+            if(this.state.christmasTriggered) return;
+            this.state.christmasTriggered = true;
+            this.state.countdownActive = false;
+            this.setMode(0); 
+            this.state.impact = 5.0;
+            const title = document.getElementById('main-title-text');
+            title.textContent = "MERRY CHRISTMAS 2026";
+            title.style.color = "#ffffff";
+            title.style.textShadow = "0 0 50px #f3d37c";
+        }
+
+        initCountdown() {
+            const timerEl = document.getElementById('countdown-timer');
+            let lastSecond = -1;
+            const update = () => {
+                const now = new Date().getTime();
+                const distance = this.targetChristmas - now;
+                const pad = (n) => String(n).padStart(2, '0');
+                if (distance <= 0) {
+                    timerEl.textContent = "MERRY CHRISTMAS 2026";
+                    this.triggerChristmasArrival();
+                } else {
+                    const d = Math.floor(distance / (1000 * 60 * 60 * 24));
+                    const h = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                    const s = Math.floor((distance % (1000 * 60)) / 1000);
+                    timerEl.textContent = `${pad(d)}D : ${pad(h)}H : ${pad(m)}M : ${pad(s)}S`;
+                    if (distance <= 6000) { 
+                        this.state.countdownActive = true;
+                        const currentSec = Math.floor(distance / 1000); 
+                        if(currentSec !== lastSecond && currentSec >= 0) {
+                            this.sampleNumberPoints(currentSec.toString());
+                            this.state.impact = 0.6;
+                            lastSecond = currentSec;
+                        }
+                        timerEl.style.transform = `translateX(${Math.sin(Date.now() * 0.05) * 2}px) scale(1.2)`;
+                        timerEl.style.color = "#ffffff";
+                    } else {
+                        this.state.countdownActive = false;
+                        timerEl.style.transform = "scale(1)";
+                        timerEl.style.color = "#f3d37c";
+                    }
+                }
+            };
+            update();
+            setInterval(update, 50);
+        }
+
+        createWishStar() {
+            const count = 300;
+            const geo = new THREE.BufferGeometry();
+            const pos = new Float32Array(count * 3);
+            const rnd = new Float32Array(count);
+            for(let i=0; i<count; i++) {
+                const r = Math.random() * 1.5;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                pos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+                pos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+                pos[i*3+2] = r * Math.cos(phi);
+                rnd[i] = Math.random();
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute('aRandom', new THREE.BufferAttribute(rnd, 1));
+            const mat = new THREE.ShaderMaterial({
+                vertexShader: wishVertexShader, fragmentShader: wishFragmentShader,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+                uniforms: { uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) } }
+            });
+            const points = new THREE.Points(geo, mat);
+            const startPos = new THREE.Vector3(0, -45, 10);
+            const endPos = new THREE.Vector3(0, 12, 0);
+            points.position.copy(startPos);
+            this.scene.add(points);
+            return { points, startTime: performance.now(), duration: 2400, startPos, endPos };
+        }
+
+        initEvents() {
+            window.addEventListener('resize', () => {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.composer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            const music = document.getElementById('bg-music');
+            const tryPlayMusic = () => {
+                if(!this.state.musicPlaying) {
+                    music.play().then(() => {
+                        this.state.musicPlaying = true;
+                        document.getElementById('music-toggle').classList.add('playing');
+                    }).catch(() => {});
+                }
+                window.removeEventListener('click', tryPlayMusic);
+            };
+            window.addEventListener('click', tryPlayMusic);
+
+            document.getElementById('toggle-mode').onclick = () => {
+                this.setMode(this.state.targetTransition > 0.5 ? 0 : 1);
+            };
+
+            document.getElementById('open-gallery').onclick = (e) => { 
+                e.preventDefault();
+                this.state.galleryActive = true; 
+                document.getElementById('gallery-overlay').classList.add('active'); 
+            };
+            document.getElementById('close-gallery').onclick = () => { 
+                this.state.galleryActive = false; 
+                document.getElementById('gallery-overlay').classList.remove('active'); 
+            };
+            
+            document.getElementById('music-toggle').onclick = (e) => {
+                e.stopPropagation();
+                if(this.state.musicPlaying) { music.pause(); document.getElementById('music-toggle').classList.remove('playing'); }
+                else { music.play().catch(() => {}); document.getElementById('music-toggle').classList.add('playing'); }
+                this.state.musicPlaying = !this.state.musicPlaying;
+            };
+
+            const wishInput = document.getElementById('wish-input');
+            const handleSend = () => { if(wishInput.value.trim()){ this.wishes.push(this.createWishStar()); wishInput.value = ""; } };
+            document.getElementById('send-btn').onclick = handleSend;
+            wishInput.onkeypress = (e) => { if(e.key==='Enter') handleSend(); };
+
+            window.addEventListener('keydown', e => {
+                if (document.activeElement === wishInput) return;
+                const k = e.key.toLowerCase();
+                if (k === 'h') {
+                    this.state.uiHidden = !this.state.uiHidden;
+                    ['ui-main', 'wish-ui', 'hint-text'].forEach(id => document.getElementById(id).classList.toggle('hidden', this.state.uiHidden));
+                }
+                if (k === '1') this.setMode(0);
+                if (k === '2') this.setMode(1);
+            });
+        }
+
+        animate() {
+            const now = performance.now();
+            const time = now * 0.001;
+            const deltaFactor = this.state.galleryActive ? 0.1 : 1.0;
+            
+            this.material.uniforms.uTime.value += (0.016 * deltaFactor);
+            this.state.transition += (this.state.targetTransition - this.state.transition) * 0.04;
+            this.material.uniforms.uTransition.value = this.state.transition;
+            
+            const targetNumMode = this.state.countdownActive ? 1.0 : 0.0;
+            this.material.uniforms.uNumberMode.value += (targetNumMode - this.material.uniforms.uNumberMode.value) * 0.08;
+            this.state.impact *= 0.92;
+            this.material.uniforms.uImpact.value = this.state.impact;
+
+            const showTreeDecor = this.state.transition < 0.5 && !this.state.countdownActive;
+            this.topStar.rotation.y += 0.02 * deltaFactor;
+            this.topStar.visible = showTreeDecor;
+            this.decorGroup.visible = showTreeDecor;
+
+            // 彩球呼吸闪烁动画
+            if (showTreeDecor) {
+                for (let i = 0; i < this.ornaments.length; i++) {
+                    const ball = this.ornaments[i];
+                    const pulse = 1.0 + 0.08 * Math.sin(time * 2.5 + ball.userData.phase);
+                    const s = ball.userData.baseScale * pulse;
+                    ball.scale.set(s, s, s);
+                }
+            }
+
+            const snowPos = this.snow.geometry.attributes.position.array;
+            for (let i = 0; i < this.snowCount; i++) {
+                snowPos[i * 3 + 1] -= this.snowSpeeds[i] * deltaFactor;
+                if (snowPos[i * 3 + 1] < -60) snowPos[i * 3 + 1] = 60;
+            }
+            this.snow.geometry.attributes.position.needsUpdate = true;
+
+            this.controls.update();
+
+            for(let i = this.wishes.length - 1; i >= 0; i--) {
+                const w = this.wishes[i];
+                const t = Math.min((now - w.startTime) / w.duration, 1.0);
+                const easedT = t < 0.5 ? 16 * t * t * t * t * t : 1 + 16 * (t - 1) * Math.pow((t - 1), 4);
+                const pos = new THREE.Vector3().lerpVectors(w.startPos, w.endPos, easedT);
+                pos.x += Math.sin(easedT * Math.PI) * 12; pos.y += Math.sin(easedT * Math.PI) * 15;
+                w.points.position.copy(pos);
+                w.points.material.uniforms.uTime.value = time;
+                if(t >= 1.0) { this.state.impact = 1.0; this.scene.remove(w.points); this.wishes.splice(i, 1); }
+            }
+            this.dust.rotation.y += 0.0004 * deltaFactor;
+            this.composer.render();
+            requestAnimationFrame(() => this.animate());
+        }
+    }
+    window.onload = () => new ChristmasInMotion();
+  </script>
+</body>
+</html>
